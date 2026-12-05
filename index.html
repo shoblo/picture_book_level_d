@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Picture books 5th</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Andika:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, playful, calm — a bedtime picture book, big and simple for a 5-year-old
+   IDEA: a wooden bookshelf at home; each book opens into pages you tap to hear
+   PICTURE: the book covers standing on a shelf; inside, the page itself fills the screen
+   COLOUR and TYPE: sunny yellow field, wood brown shelf, tomato-red accent; Fredoka + Andika (made for early readers)
+   LAYOUT: one shelf screen; reader = full-height page with huge round arrows at the sides */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffd84d,#2b2410);--ink:light-dark(#3a2a12,#fff4d6);
+  --card:#ffffff;--wood:light-dark(#b8763a,#8a5626);--wood2:light-dark(#8f5523,#5e3914);
+  --accent:#ef4b3c;--blue:#2f7de1;--text:#2b2118}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Fredoka",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer;border:0}
+button:focus-visible,.cover:focus-visible{outline:4px solid var(--blue);outline-offset:3px}
+[hidden]{display:none!important}
+
+/* ---------- Library ---------- */
+#home{min-height:100%;display:flex;flex-direction:column;padding:clamp(24px,5vw,56px) max(5vw,16px)}
+#home h1{font-size:clamp(34px,6vw,52px);line-height:1.05;margin:0 0 6px;font-weight:700;text-wrap:balance}
+#home p{margin:0 0 clamp(24px,4vw,40px);font-size:18px;opacity:.85}
+.shelf{position:relative;display:flex;flex-wrap:wrap;column-gap:clamp(18px,3vw,34px);row-gap:56px;align-items:flex-end;padding:0 clamp(12px,3vw,32px) 22px;overflow:hidden}
+.cover{position:relative}
+.cover::after{content:"";position:absolute;left:-100vw;right:-100vw;bottom:-22px;height:22px;z-index:-1;
+  background:linear-gradient(var(--wood),var(--wood2))}
+.shelf{isolation:isolate}
+.shelf.today{justify-content:center}
+.shelf.today .cover{width:clamp(150px,38vw,300px)}
+.shelf.today .cover span{font-size:clamp(24px,4vw,36px)}
+.cover{display:flex;flex-direction:column;align-items:center;background:var(--card);color:var(--text);padding:10px 10px 14px;
+  width:clamp(140px,22vw,190px);border-radius:8px 16px 16px 8px;box-shadow:-7px 0 0 var(--wood2) inset,0 8px 16px rgba(60,30,0,.3);transition:transform .2s}
+.cover img{width:100%;aspect-ratio:1;border-radius:10px}
+.cover span{font:700 clamp(22px,2.8vw,30px)/1.1 "Andika","Fredoka",sans-serif;margin-top:8px;text-wrap:balance}
+.cover:hover,.cover:focus-visible{transform:translateY(-8px) rotate(-1.5deg)}
+.more{margin-top:56px;font-size:15px;opacity:.75}
+
+/* ---------- Reader ---------- */
+#reader{height:100dvh;display:grid;grid-template-rows:auto 1fr auto}
+.top{display:flex;align-items:center;gap:12px;padding:10px max(3vw,12px)}
+.round{width:52px;height:52px;border-radius:50%;background:var(--card);color:var(--text);display:grid;place-items:center;box-shadow:0 4px 0 rgba(60,30,0,.25);flex:none}
+.round:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(60,30,0,.25)}
+.round svg{width:26px;height:26px}
+.top h2{margin:0;font-size:clamp(22px,4vw,30px);font-weight:700;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.auto{display:flex;align-items:center;gap:8px;background:var(--card);color:var(--text);border-radius:999px;padding:6px 14px 6px 8px;min-height:44px;font-size:15px;font-weight:500;box-shadow:0 4px 0 rgba(60,30,0,.2)}
+.auto i{width:40px;height:24px;border-radius:12px;background:#d8cfb8;position:relative;transition:background .2s}
+.auto i::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .2s}
+.auto[aria-pressed=true] i{background:var(--accent)}.auto[aria-pressed=true] i::after{transform:translateX(16px)}
+
+.stage{position:relative;display:flex;align-items:center;min-height:0}
+.pages{display:flex;width:100%;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+.pages::-webkit-scrollbar{display:none}
+.page{flex:0 0 100%;scroll-snap-align:center;display:grid;place-items:center;padding:6px 76px;min-height:0}
+.pic{position:relative;display:flex;flex-direction:column;align-items:center;background:var(--card);color:var(--text);
+  height:min(100%,calc(100dvh - 170px));max-width:100%;aspect-ratio:600/770;padding:4% 4% 0;border-radius:22px;
+  box-shadow:0 10px 0 rgba(60,30,0,.18),0 18px 30px rgba(60,30,0,.25)}
+.art{width:100%;aspect-ratio:1;display:block;cursor:pointer;transform-origin:50% 85%}
+.art img{width:100%;height:100%;display:block;border-radius:16px}
+.words{flex:1;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:.1em .35em;padding:0 8px;
+  font:700 clamp(26px,min(6vw,5.2vh),48px)/1.1 "Andika","Fredoka",sans-serif}
+.words{overflow:hidden;min-height:0;padding-bottom:8px!important}
+/* one definite row, so a page with long words is centred like the others (its card never grows the row) */
+.page{grid-template-rows:minmax(0,100%)}
+.w{background:none;padding:2px 6px;border-radius:10px;font:inherit;transition:background .15s,color .15s,transform .15s}
+.w.on{background:#ffe066;color:#b3261e;transform:translateY(-3px)}
+.spk{position:absolute;right:-10px;top:-10px;width:56px;height:56px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;box-shadow:0 4px 10px rgba(0,0,0,.25);padding:0}
+.spk svg{width:30px;height:30px}
+.pic.playing .spk{animation:pulse .7s ease-in-out infinite alternate}
+@keyframes pulse{to{transform:scale(1.18)}}
+
+/* per-picture movement while the voice plays */
+.pic.playing .art{animation:var(--a) var(--d,.9s) ease-in-out infinite}
+.pic[data-anim=wobble]{--a:wobble}
+.pic[data-anim=pulse]{--a:pulse2;--d:.8s}
+.pic[data-anim=shake]{--a:shake;--d:.45s}
+.pic[data-anim=drive]{--a:drive;--d:1.1s}
+.pic[data-anim=bounce]{--a:bounce;--d:.6s}
+.pic[data-anim=fly]{--a:fly;--d:1.6s}
+.pic[data-anim=sway]{--a:sway;--d:1.4s}
+.pic[data-anim=stomp]{--a:stomp;--d:.7s}
+.pic[data-anim=grow]{--a:grow;--d:1.2s}
+.pic[data-anim=crawl]{--a:crawl;--d:1s}
+.pic[data-anim=flutter]{--a:flutter;--d:.7s}
+.pic[data-anim=wiggle]{--a:wiggle;--d:.6s}
+.pic[data-anim=buzz]{--a:buzz;--d:.22s}
+.pic[data-anim=march]{--a:march;--d:1.2s}
+.pic[data-anim=hop]{--a:hop;--d:.7s}
+@keyframes hop{0%,100%{transform:translateY(0) scale(1,1)}15%{transform:translateY(0) scale(1.04,.95)}45%{transform:translateY(-26px) scale(.98,1.03)}75%{transform:translateY(0) scale(1.03,.97)}}
+.pic[data-anim=peck]{--a:peck;--d:.8s}
+.pic[data-anim=float]{--a:float;--d:1.6s}
+.pic[data-anim=swing]{--a:swing;--d:1.5s}.pic[data-anim=swing] .art{transform-origin:50% 0}
+.pic[data-anim=turn]{--a:turn;--d:1.6s}
+@keyframes swing{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+@keyframes turn{0%,100%{transform:perspective(900px) rotateY(0)}30%{transform:perspective(900px) rotateY(-18deg)}70%{transform:perspective(900px) rotateY(18deg)}}
+.pic[data-anim=rock]{--a:rock;--d:1.8s}
+@keyframes rock{0%,100%{transform:translateY(0) rotate(-3deg)}25%{transform:translateY(-8px) rotate(0)}50%{transform:translateY(0) rotate(3deg)}75%{transform:translateY(6px) rotate(0)}}
+.pic[data-anim=swim]{--a:swim;--d:2.2s}
+@keyframes swim{0%,100%{transform:translateX(-14px) rotate(-2deg)}50%{transform:translateX(14px) rotate(2deg)}}
+@keyframes peck{0%,40%,100%{transform:rotate(0)}20%{transform:rotate(4deg) translateY(4px)}30%{transform:rotate(-1deg)}}
+@keyframes float{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-10px) rotate(2deg)}}
+@keyframes crawl{0%,100%{transform:translate(0,0) rotate(0)}25%{transform:translate(-8px,-5px) rotate(-2deg)}50%{transform:translate(0,-9px)}75%{transform:translate(8px,-5px) rotate(2deg)}}
+@keyframes flutter{0%,100%{transform:translateY(0) scaleX(1)}50%{transform:translateY(-16px) scaleX(.95)}}
+@keyframes wiggle{0%,100%{transform:scale(1,1)}50%{transform:scale(1.07,.94)}}
+@keyframes buzz{0%,100%{transform:translate(0,0)}25%{transform:translate(3px,-3px)}50%{transform:translate(-3px,2px)}75%{transform:translate(2px,3px)}}
+@keyframes march{0%,100%{transform:translateX(-12px)}12%,37%,62%,87%{transform:translateY(-6px)}25%{transform:translateX(-4px)}50%{transform:translateX(12px)}75%{transform:translateX(4px)}}
+@keyframes wobble{0%,100%{transform:rotate(0)}25%{transform:rotate(-3deg)}75%{transform:rotate(3deg)}}
+@keyframes pulse2{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+@keyframes shake{0%,100%{transform:scale(.94) rotate(0)}25%{transform:scale(.94) rotate(-4deg)}75%{transform:scale(.94) rotate(4deg)}}
+@keyframes drive{0%,100%{transform:translateX(0)}30%{transform:translateX(-22px) rotate(-1deg)}70%{transform:translateX(22px) rotate(1deg)}}
+@keyframes bounce{0%,100%{transform:translateY(0)}40%{transform:translateY(-20px)}60%{transform:translateY(-16px)}}
+@keyframes fly{0%,100%{transform:translate(0,0) rotate(0)}25%{transform:translate(14px,-16px) rotate(-3deg)}75%{transform:translate(-14px,10px) rotate(3deg)}}
+@keyframes sway{0%,100%{transform:rotate(-2.5deg)}50%{transform:rotate(2.5deg)}}
+@keyframes stomp{0%,100%{transform:translateY(0) scaleY(1)}20%{transform:translateY(-14px) scaleY(1.03)}45%{transform:translateY(0) scaleY(.96)}}
+@keyframes grow{0%,100%{transform:scale(1)}50%{transform:scale(1.08) rotate(-2deg)}}
+
+.nav{position:absolute;top:50%;translate:0 -50%;width:60px;height:60px;z-index:2}
+.nav.prev{left:max(1.5vw,8px)}.nav.next{right:max(1.5vw,8px)}
+.nav:disabled{opacity:.3;cursor:default}
+.foot{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;padding:12px 12px 16px}
+.dot{width:16px;height:16px;border-radius:50%;background:var(--card);opacity:.55;padding:0}
+.dot.on{opacity:1;background:var(--accent);transform:scale(1.25)}
+.note{position:fixed;left:50%;bottom:70px;translate:-50% 0;background:var(--text);color:#fff;padding:10px 16px;border-radius:12px;font-size:15px;max-width:90vw;text-align:center}
+
+
+/* ---------- moving parts inside a picture (classes set in the SVG) ----------
+   blink: eyes close · wag: tail/arm swings (pivot with style="--o:x% y%") · flap: wings · spin: wheels
+   bob: small up-down · twinkle: sparkle · talk: mouth opens · tilt: head tilts · drift: slides sideways */
+.art svg{width:100%;height:100%;display:block;border-radius:16px}
+.art svg .blink,.art svg .wag,.art svg .flap,.art svg .spin,.art svg .bob,.art svg .twinkle,.art svg .talk,.art svg .tilt,.art svg .drift,.art svg .flapR{
+  transform-box:fill-box;transform-origin:var(--o,50% 50%)}
+.pic.playing .art svg .blink{animation:blink 2.2s infinite}
+.pic.playing .art svg .wag{animation:wag .5s ease-in-out infinite alternate}
+.pic.playing .art svg .flap{animation:flap .35s ease-in-out infinite alternate}
+.pic.playing .art svg .flapR{animation:flapR .35s ease-in-out infinite alternate}
+.pic.playing .art svg .spin{animation:spin 1s linear infinite}
+.pic.playing .art svg .bob{animation:bob .8s ease-in-out infinite alternate}
+.pic.playing .art svg .twinkle{animation:twinkle .9s ease-in-out infinite alternate}
+.pic.playing .art svg .talk{animation:talk .28s ease-in-out infinite alternate}
+.pic.playing .art svg .tilt{animation:tilt 1.2s ease-in-out infinite alternate}
+.pic.playing .art svg .drift{animation:drift 2.4s ease-in-out infinite alternate}
+@keyframes blink{0%,40%,50%,100%{transform:scaleY(1)}45%{transform:scaleY(.1)}}
+@keyframes wag{from{transform:rotate(-12deg)}to{transform:rotate(12deg)}}
+@keyframes flap{from{transform:rotate(-18deg)}to{transform:rotate(14deg)}}
+@keyframes flapR{from{transform:rotate(18deg)}to{transform:rotate(-14deg)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes bob{from{transform:translateY(0)}to{transform:translateY(-10px)}}
+@keyframes twinkle{from{transform:scale(.7);opacity:.5}to{transform:scale(1.15);opacity:1}}
+@keyframes talk{from{transform:scaleY(.65)}to{transform:scaleY(1.1)}}
+@keyframes tilt{from{transform:rotate(-6deg)}to{transform:rotate(6deg)}}
+@keyframes drift{from{transform:translateX(-30px)}to{transform:translateX(30px)}}
+.pic[data-anim=peek]{--a:peek;--d:1.4s}
+@keyframes peek{0%,100%{transform:scale(1) rotate(0)}30%{transform:scale(1.05) rotate(-2deg)}60%{transform:scale(.97) rotate(1deg)}}
+.pic[data-anim=glide]{--a:glide;--d:2.4s}
+@keyframes glide{0%,100%{transform:translate(-16px,4px) rotate(-1.5deg)}50%{transform:translate(16px,-10px) rotate(1.5deg)}}
+
+@media(max-width:600px){
+  .page{padding:10px 14px}
+  .stage{padding-bottom:66px}
+  .nav{top:auto;bottom:6px;translate:none;width:54px;height:54px}
+  .nav.prev{left:16px}.nav.next{right:16px}
+  .foot{position:relative;margin-top:-60px;padding:22px 76px;gap:5px;pointer-events:none}.foot .dot{pointer-events:auto;width:12px;height:12px}
+  .auto b{display:none}
+  .top h2{font-size:20px;line-height:1.1;white-space:normal}
+  .pic{height:auto;width:100%;max-height:calc(100dvh - 200px)}
+  .spk{right:-6px;top:-6px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}.pic.playing .art,.pic.playing .art svg *{animation-duration:3s!important}}
+</style>
+</head>
+<body>
+
+<main id="home">
+  <h1>Picture books 5th</h1>
+  <p id="sub">Pick a book. Tap a picture to hear it read aloud.</p>
+  <div class="shelf" id="shelf"></div>
+  <div class="more" id="more">More books coming soon.</div>
+</main>
+
+<section id="reader" hidden>
+  <div class="top">
+    <button class="round" id="homeBtn" aria-label="Back to bookshelf">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>
+    </button>
+    <h2 id="bookTitle"></h2>
+    <button class="auto" id="autoBtn" aria-pressed="true"><i></i><span>Auto read<b> each page</b></span></button>
+  </div>
+  <div class="stage">
+    <button class="round nav prev" id="prevBtn" aria-label="Previous page">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <div class="pages" id="pages"></div>
+    <button class="round nav next" id="nextBtn" aria-label="Next page">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
+    </button>
+  </div>
+  <div class="foot" id="dots"></div>
+</section>
+<div class="note" id="note" hidden></div>
+
+<script>
+{
+/* ===== Books =====
+   To add a book: put cover.svg, the page pictures and the MP3s in books/<id>/,
+   run pack_pictures.py to pack the page pictures into pictures.js, and add an entry below.
+   Each page: img (picture file), text (the sentence), anim (movement while reading).
+   Optional: audio: "p1.mp3" — your own recording; without it the device's English voice reads the text.
+   anim: wobble | pulse | shake | drive | bounce | fly | sway | stomp | grow | crawl | flutter | wiggle | buzz | march | hop | peck | float | swing | turn | rock | swim | peek | glide
+   Parts of a picture can move too: give SVG elements class blink / wag / flap / spin / bob / twinkle / talk / tilt / drift. */
+const BOOKS = [
+  { id: "animal-tongues", title: "Animal Tongues", cover: "cover.svg",
+    pages: [
+      { img: "cover.svg", text: "Animal Tongues", anim: "wiggle", audio: "title.mp3", speech: [0.08, 1.11] },
+      { img: "p3.svg", text: "Animals have many kinds of tongues. They use their tongues to get and eat food.", anim: "bounce", audio: "p3.mp3", speech: [0.06, 6.00] },
+      { img: "p4.svg", text: "This anteater has a long, thin tongue.", anim: "crawl", audio: "p4.mp3", speech: [0.08, 3.23] },
+      { img: "p5.svg", text: "This lizard has a tongue with two parts.", anim: "crawl", audio: "p5.mp3", speech: [0.08, 3.00] },
+      { img: "p6.svg", text: "This giraffe has a dark, strong tongue.", anim: "sway", audio: "p6.mp3", speech: [0.11, 3.03] },
+      { img: "p7.svg", text: "This turtle has a tongue like a worm.", anim: "peek", audio: "p7.mp3", speech: [0.07, 3.02] },
+      { img: "p8.svg", text: "This frog has a long, sticky tongue.", anim: "hop", audio: "p8.mp3", speech: [0.12, 3.07] },
+      { img: "p9.svg", text: "This cat has a tongue like a brush.", anim: "wiggle", audio: "p9.mp3", speech: [0.13, 2.85] },
+      { img: "p10.svg", text: "What is your tongue like?", anim: "bounce", audio: "p10.mp3", speech: [0.12, 1.87] }
+    ] },
+  { id: "caretakers", title: "Caretakers", cover: "cover.svg",
+    pages: [
+      { img: "cover.svg", text: "Caretakers", anim: "bounce", audio: "title.mp3", speech: [0.05, 0.90] },
+      { img: "p3.svg", text: "Caretakers take care of things. There are many kinds of caretakers.", anim: "march", audio: "p3.mp3", speech: [0.06, 4.90] },
+      { img: "p4.svg", text: "This gardener is a caretaker. He takes care of gardens.", anim: "sway", audio: "p4.mp3", speech: [0.04, 4.41] },
+      { img: "p5.svg", text: "This road worker is a caretaker. She takes care of the roads.", anim: "drive", audio: "p5.mp3", speech: [0.03, 5.08] },
+      { img: "p6.svg", text: "This babysitter is a caretaker. She takes care of babies.", anim: "rock", audio: "p6.mp3", speech: [0.13, 4.75] },
+      { img: "p7.svg", text: "This dentist is a caretaker. He takes care of teeth.", anim: "wobble", audio: "p7.mp3", speech: [0.06, 4.25] },
+      { img: "p8.svg", text: "This vet is a caretaker. He takes care of animals.", anim: "wiggle", audio: "p8.mp3", speech: [0.11, 4.15] },
+      { img: "p9.svg", text: "This doctor is a caretaker. She takes care of people.", anim: "pulse", audio: "p9.mp3", speech: [0.03, 4.23] },
+      { img: "p10.svg", text: "These firefighters and police officers are caretakers. They take care of people, too.", anim: "march", audio: "p10.mp3", speech: [0.06, 6.20] }
+    ] },
+  { id: "clouds", title: "Clouds", cover: "cover.svg",
+    pages: [
+      { img: "cover.svg", text: "Clouds", anim: "float", audio: "title.mp3", speech: [0.54, 1.42] },
+      { img: "p3.svg", text: "Big white clouds fill the blue sky. What do you see in the clouds?", anim: "float", audio: "p3.mp3", speech: [0.33, 6.44] },
+      { img: "p4.svg", text: "Look at the puffy clouds. I see a snowman. What do you see?", anim: "glide", audio: "p4.mp3", speech: [0.28, 6.74] },
+      { img: "p5.svg", text: "Look at the jumbo clouds. A whale is what I see. What do you see?", anim: "swim", audio: "p5.mp3", speech: [0.36, 7.43] },
+      { img: "p6.svg", text: "Look at the round clouds. I see a creamy pie. What do you see?", anim: "float", audio: "p6.mp3", speech: [0.32, 7.13] },
+      { img: "p7.svg", text: "Do you see the fuzzy clouds? A sheep is what I see. Do you see it, too?", anim: "glide", audio: "p7.mp3", speech: [0.27, 7.26] },
+      { img: "p8.svg", text: "Look at the very tall clouds. I see a mountain. Can you see the mountain?", anim: "grow", audio: "p8.mp3", speech: [0.36, 6.80] },
+      { img: "p9.svg", text: "Look at the darker clouds. I see a thick blanket. What do you see?", anim: "float", audio: "p9.mp3", speech: [0.25, 7.46] },
+      { img: "p10.svg", text: "It's starting to rain. Let's go inside.", anim: "march", audio: "p10.mp3", speech: [0.19, 3.53] }
+    ] },
+  { id: "community-helpers", title: "Community Helpers", cover: "cover.svg",
+    pages: [
+      { img: "cover.svg", text: "Community Helpers", anim: "bounce", audio: "title.mp3", speech: [0.42, 2.03] },
+      { img: "p3.svg", text: "Who are the helpers in our community? Let's meet some of them.", anim: "turn", audio: "p3.mp3", speech: [0.27, 5.32] },
+      { img: "p4.svg", text: "This is a police officer. She is an important helper. She lives in our community.", anim: "march", audio: "p4.mp3", speech: [0.16, 7.59] },
+      { img: "p5.svg", text: "This is a construction worker. He is an important helper. He lives in our community.", anim: "stomp", audio: "p5.mp3", speech: [0.32, 8.07] },
+      { img: "p6.svg", text: "This is a doctor. She is an important helper. She lives in our community.", anim: "pulse", audio: "p6.mp3", speech: [0.35, 7.37] },
+      { img: "p7.svg", text: "This is a teacher. He is an important helper. He lives in our community.", anim: "rock", audio: "p7.mp3", speech: [0.35, 7.49] },
+      { img: "p8.svg", text: "This is a firefighter. He is an important helper. He lives in our community.", anim: "shake", audio: "p8.mp3", speech: [0.29, 7.14] },
+      { img: "p9.svg", text: "This is a baker. He is an important helper. He lives in our community.", anim: "bounce", audio: "p9.mp3", speech: [0.29, 7.54] },
+      { img: "p10.svg", text: "This is a service dog. She is an important helper, too.", anim: "wiggle", audio: "p10.mp3", speech: [0.13, 5.39] }
+    ] },
+  { id: "country-places", title: "Country Places", cover: "cover.svg",
+    pages: [
+      { img: "cover.svg", text: "Country Places", anim: "sway", audio: "title.mp3", speech: [0.05, 1.19] },
+      { img: "p3.svg", text: "The country is outside the city. There are many places in the country.", anim: "drive", audio: "p3.mp3", speech: [0.11, 6.48] },
+      { img: "p4.svg", text: "What is this place? It is a barn. Animals live in a barn.", anim: "wobble", audio: "p4.mp3", speech: [0.07, 7.08] },
+      { img: "p5.svg", text: "What is this place? It is a farmhouse. A family lives in the farmhouse.", anim: "bounce", audio: "p5.mp3", speech: [0.08, 9.35] },
+      { img: "p6.svg", text: "What is this place? It is a field. Corn grows in a field.", anim: "sway", audio: "p6.mp3", speech: [0.12, 7.95] },
+      { img: "p7.svg", text: "What is this place? It is a shed. Tools are kept in a shed.", anim: "wobble", audio: "p7.mp3", speech: [0.07, 8.79] },
+      { img: "p8.svg", text: "What is this place? It is a pen. Pigs live in a pen.", anim: "wiggle", audio: "p8.mp3", speech: [0.10, 8.11] },
+      { img: "p9.svg", text: "What is this place? It is a corral. Horses run in the corral.", anim: "march", audio: "p9.mp3", speech: [0.13, 7.58] },
+      { img: "p10.svg", text: "What is this place? It is a garden. Vegetables grow in the garden.", anim: "grow", audio: "p10.mp3", speech: [0.06, 8.22] },
+      { img: "p11.svg", text: "What is this place? It is an orchard. Apples grow in the orchard.", anim: "sway", audio: "p11.mp3", speech: [0.11, 8.07] },
+      { img: "p12.svg", text: "What is this place? It is a farm. It is in the country.", anim: "float", audio: "p12.mp3", speech: [0.10, 8.30] }
+    ] },
+  { id: "dollars-and-cents", title: "Dollars and Cents", cover: "cover.svg",
+    pages: [
+      { img: "cover.svg", text: "Dollars and Cents", anim: "pulse", audio: "title.mp3", speech: [0.14, 1.50] },
+      { img: "p3.svg", text: "How many cents is a penny? A penny is one cent.", anim: "pulse", audio: "p3.mp3", speech: [0.13, 4.40] },
+      { img: "p4.svg", text: "How many cents is a nickel? A nickel is five cents.", anim: "pulse", audio: "p4.mp3", speech: [0.10, 4.36] },
+      { img: "p5.svg", text: "How many cents is a dime? A dime is ten cents.", anim: "pulse", audio: "p5.mp3", speech: [0.03, 4.42] },
+      { img: "p6.svg", text: "How many cents is a quarter? A quarter is twenty-five cents.", anim: "pulse", audio: "p6.mp3", speech: [0.11, 4.85] },
+      { img: "p7.svg", text: "How many cents is a half dollar? A half dollar is fifty cents.", anim: "pulse", audio: "p7.mp3", speech: [0.06, 5.40] },
+      { img: "p8.svg", text: "How many cents is a dollar? A dollar is one hundred cents.", anim: "pulse", audio: "p8.mp3", speech: [0.10, 5.06] },
+      { img: "p9.svg", text: "A dollar bill is easy to carry.", anim: "bounce", audio: "p9.mp3", speech: [0.08, 2.53] },
+      { img: "p10.svg", text: "One hundred pennies are hard to carry!", anim: "shake", audio: "p10.mp3", speech: [0.12, 3.18] }
+    ] },
+  { id: "frog-is-hungry", title: "Frog Is Hungry", cover: "cover.svg",
+    pages: [
+      { img: "cover.svg", text: "Frog Is Hungry", anim: "hop", audio: "title.mp3", speech: [0.31, 1.80] },
+      { img: "p3.svg", text: "Frog lives in a tank. A boy feeds him frog food.", anim: "bounce", audio: "p3.mp3", speech: [0.32, 5.18] },
+      { img: "p4.svg", text: "\u201cI love frog food!\u201d says Frog.", anim: "wiggle", audio: "p4.mp3", speech: [0.23, 3.51] },
+      { img: "p5.svg", text: "The boy takes Frog outside.", anim: "march", audio: "p5.mp3", speech: [0.29, 3.20] },
+      { img: "p6.svg", text: "Frog hops away. Hop. Hop. Hop.", anim: "hop", audio: "p6.mp3", speech: [0.19, 3.89] },
+      { img: "p7.svg", text: "\u201cI am hungry,\u201d says Frog.", anim: "peek", audio: "p7.mp3", speech: [0.24, 3.06] },
+      { img: "p8.svg", text: "Frog eats a flower. Munch. Munch. Munch.", anim: "wiggle", audio: "p8.mp3", speech: [0.31, 5.35] },
+      { img: "p9.svg", text: "Frog eats a stick. Crunch. Crunch. Crunch.", anim: "shake", audio: "p9.mp3", speech: [0.18, 5.45] },
+      { img: "p10.svg", text: "\u201cFlowers are not frog food,\u201d says Frog. \u201cSticks are not frog food,\u201d says Frog.", anim: "shake", audio: "p10.mp3", speech: [0.47, 8.74] },
+      { img: "p11.svg", text: "Buzz. Buzz. Buzz. Frog eats a fly!", anim: "buzz", audio: "p11.mp3", speech: [0.29, 5.37] },
+      { img: "p12.svg", text: "\u201cNow that is a very good lunch!\u201d says Frog.", anim: "bounce", audio: "p12.mp3", speech: [0.27, 4.73] }
+    ] },
+  { id: "getting-around-the-city", title: "Getting Around the City", cover: "cover.svg",
+    pages: [
+      { img: "cover.svg", text: "Getting Around the City", anim: "drive", audio: "title.mp3", speech: [0.34, 1.96] },
+      { img: "p3.svg", text: "I go to my friend's house. I go on my skateboard.", anim: "glide", audio: "p3.mp3", speech: [0.19, 4.41] },
+      { img: "p4.svg", text: "My sister goes to school. She goes on a bike.", anim: "drive", audio: "p4.mp3", speech: [0.20, 4.10] },
+      { img: "p5.svg", text: "My mom goes to work. She goes in a car.", anim: "drive", audio: "p5.mp3", speech: [0.14, 3.97] },
+      { img: "p6.svg", text: "My dad goes to work. He goes on the subway.", anim: "drive", audio: "p6.mp3", speech: [0.26, 4.18] },
+      { img: "p7.svg", text: "My grandpa goes to the airport. He goes in a taxi.", anim: "drive", audio: "p7.mp3", speech: [0.24, 5.24] },
+      { img: "p8.svg", text: "My aunt goes to the store. She goes on a bus.", anim: "drive", audio: "p8.mp3", speech: [0.18, 4.39] },
+      { img: "p9.svg", text: "My uncle goes to his office. He goes on a ferry boat.", anim: "float", audio: "p9.mp3", speech: [0.22, 4.86] },
+      { img: "p10.svg", text: "We all go to the park. We walk.", anim: "march", audio: "p10.mp3", speech: [0.19, 3.34] }
+    ] },
+  { id: "grow-vegetables-grow", title: "Grow, Vegetables, Grow!", cover: "cover.svg",
+    pages: [
+      { img: "cover.svg", text: "Grow, Vegetables, Grow!", anim: "grow", audio: "title.mp3", speech: [0.11, 2.08] },
+      { img: "p3.svg", text: "I water the carrot plants. Grow, carrots, grow!", anim: "grow", audio: "p3.mp3", speech: [0.11, 4.65] },
+      { img: "p4.svg", text: "I water the pepper plants. Grow, peppers, grow!", anim: "grow", audio: "p4.mp3", speech: [0.09, 4.55] },
+      { img: "p5.svg", text: "I water the tomato plants. Grow, tomatoes, grow!", anim: "grow", audio: "p5.mp3", speech: [0.13, 5.24] },
+      { img: "p6.svg", text: "I water the green bean plants. Grow, green beans, grow!", anim: "sway", audio: "p6.mp3", speech: [0.09, 5.38] },
+      { img: "p7.svg", text: "I water the onion plants. Grow, onions, grow!", anim: "grow", audio: "p7.mp3", speech: [0.13, 5.10] },
+      { img: "p8.svg", text: "I water the cucumber plants. Grow, cucumbers, grow!", anim: "sway", audio: "p8.mp3", speech: [0.13, 5.05] },
+      { img: "p9.svg", text: "I water the pea plants. Grow, peas, grow!", anim: "grow", audio: "p9.mp3", speech: [0.08, 5.29] },
+      { img: "p10.svg", text: "Grow, vegetables, grow! I want to make a salad!", anim: "bounce", audio: "p10.mp3", speech: [0.06, 4.72] }
+    ] },
+  { id: "i-count-100-things", title: "I Count 100 Things", cover: "cover.svg",
+    pages: [
+      { img: "cover.svg", text: "I Count 100 Things", anim: "pulse", audio: "title.mp3", speech: [0.07, 2.61] },
+      { img: "p3.svg", text: "Look at all these things!", anim: "turn", audio: "p3.mp3", speech: [0.04, 2.79] },
+      { img: "p4.svg", text: "I count 100 paper clips. What can I make?", anim: "wobble", audio: "p4.mp3", speech: [0.06, 5.09] },
+      { img: "p5.svg", text: "I can make a maze!", anim: "wiggle", audio: "p5.mp3", speech: [0.05, 1.57] },
+      { img: "p6.svg", text: "I count 100 gumdrops. What can I make?", anim: "bounce", audio: "p6.mp3", speech: [0.06, 4.77] },
+      { img: "p7.svg", text: "I can make a rainbow!", anim: "float", audio: "p7.mp3", speech: [0.05, 1.97] },
+      { img: "p8.svg", text: "I count 100 marshmallows. What can I make?", anim: "wobble", audio: "p8.mp3", speech: [0.04, 4.84] },
+      { img: "p9.svg", text: "I can make an igloo!", anim: "pulse", audio: "p9.mp3", speech: [0.04, 1.83] },
+      { img: "p10.svg", text: "I count 100 blocks. What can I make?", anim: "wobble", audio: "p10.mp3", speech: [0.05, 4.46] },
+      { img: "p11.svg", text: "I can make a house!", anim: "bounce", audio: "p11.mp3", speech: [0.04, 1.74] },
+      { img: "p12.svg", text: "What can you make with 100 things?", anim: "turn", audio: "p12.mp3", speech: [0.04, 2.95] }
+    ] },
+  { id: "i-like-my-hair", title: "I Like My Hair", cover: "cover.svg",
+    pages: [
+      { img: "cover.svg", text: "I Like My Hair", anim: "bounce", audio: "title.mp3", speech: [0.11, 1.53] },
+      { img: "p3.svg", text: "Hair is fun. We can wear our hair in lots of different ways.", anim: "turn", audio: "p3.mp3", speech: [0.05, 5.73] },
+      { img: "p4.svg", text: "My hair is curly. I like to let it grow. My mom likes it cut.", anim: "wobble", audio: "p4.mp3", speech: [0.05, 6.80] },
+      { img: "p5.svg", text: "My hair is straight. I like it to swing when I walk my dog.", anim: "march", audio: "p5.mp3", speech: [0.12, 4.90] },
+      { img: "p6.svg", text: "My hair is black. I like to put flowers in my hair.", anim: "sway", audio: "p6.mp3", speech: [0.05, 4.40] },
+      { img: "p7.svg", text: "My hair is red. I like it to match my freckles.", anim: "pulse", audio: "p7.mp3", speech: [0.06, 3.95] },
+      { img: "p8.svg", text: "My hair has braids. I like to swing them when I play.", anim: "hop", audio: "p8.mp3", speech: [0.07, 4.47] },
+      { img: "p9.svg", text: "My hair has spikes. I like to paint them in colors.", anim: "shake", audio: "p9.mp3", speech: [0.06, 4.23] },
+      { img: "p10.svg", text: "My hair is short. I like it to stay out of my eyes.", anim: "swim", audio: "p10.mp3", speech: [0.03, 4.80] },
+      { img: "p11.svg", text: "My hair is long. I like it to hang upside down.", anim: "swing", audio: "p11.mp3", speech: [0.04, 4.22] },
+      { img: "p12.svg", text: "What is your hair like? What do you like best about your hair?", anim: "bounce", audio: "p12.mp3", speech: [0.03, 5.23] }
+    ] },
+  { id: "i-need-an-eraser", title: "I Need an Eraser", cover: "cover.svg",
+    pages: [
+      { img: "cover.svg", text: "I Need an Eraser", anim: "wobble", audio: "title.mp3", speech: [0.05, 1.54] },
+      { img: "p3.svg", text: "I made a mistake. I need an eraser.", anim: "wobble", audio: "p3.mp3", speech: [0.03, 2.95] },
+      { img: "p4.svg", text: "I need an eraser. This eraser is no good.", anim: "shake", audio: "p4.mp3", speech: [0.04, 3.92] },
+      { img: "p5.svg", text: "I made a mistake. I need an eraser.", anim: "rock", audio: "p5.mp3", speech: [0.05, 3.18] },
+      { img: "p6.svg", text: "Look in your pencil box. You might find one there.", anim: "turn", audio: "p6.mp3", speech: [0.07, 3.44] },
+      { img: "p7.svg", text: "I still need an eraser. This eraser is no good.", anim: "shake", audio: "p7.mp3", speech: [0.06, 4.15] },
+      { img: "p8.svg", text: "Look in my pencil drawer. You might find one there.", anim: "peek", audio: "p8.mp3", speech: [0.07, 3.51] },
+      { img: "p9.svg", text: "I found an eraser. I fixed my mistake.", anim: "bounce", audio: "p9.mp3", speech: [0.06, 3.66] },
+      { img: "p10.svg", text: "I made a mistake. I need some tape.", anim: "wobble", audio: "p10.mp3", speech: [0.08, 2.90] }
+    ] },
+  { id: "lily-the-cat", title: "Lily the Cat", cover: "cover.svg",
+    pages: [
+      { img: "cover.svg", text: "Lily the Cat", anim: "wiggle", audio: "title.mp3", speech: [0.04, 1.21] },
+      { img: "p3.svg", text: "Lily the cat woke up from her nap.", anim: "grow", audio: "p3.mp3", speech: [0.04, 3.49] },
+      { img: "p4.svg", text: "She jumped down from the bed. She saw a door.", anim: "hop", audio: "p4.mp3", speech: [0.04, 5.01] },
+      { img: "p5.svg", text: "She walked through the door. She saw a room.", anim: "march", audio: "p5.mp3", speech: [0.06, 5.00] },
+      { img: "p6.svg", text: "She crossed the room. She saw a chair.", anim: "march", audio: "p6.mp3", speech: [0.03, 4.32] },
+      { img: "p7.svg", text: "She circled the chair. She saw a table.", anim: "turn", audio: "p7.mp3", speech: [0.04, 4.78] },
+      { img: "p8.svg", text: "She strolled under the table. She saw the couch.", anim: "crawl", audio: "p8.mp3", speech: [0.04, 5.27] },
+      { img: "p9.svg", text: "She jumped up on the couch. She saw Jack's lap.", anim: "hop", audio: "p9.mp3", speech: [0.04, 5.37] },
+      { img: "p10.svg", text: "Lily curled up on Jack's lap to nap.", anim: "rock", audio: "p10.mp3", speech: [0.04, 4.01] }
+    ] },
+  { id: "little-loon", title: "Little Loon", cover: "cover.svg",
+    pages: [
+      { img: "cover.svg", text: "Little Loon", anim: "swim", audio: "title.mp3", speech: [0.07, 1.10] },
+      { img: "p3.svg", text: "Little Loon went swimming with Papa. Little Loon got so cold.", anim: "shake", audio: "p3.mp3", speech: [0.05, 4.87] },
+      { img: "p4.svg", text: "\u201cHop on and get warm,\u201d said Papa. Little Loon did.", anim: "float", audio: "p4.mp3", speech: [0.04, 3.81] },
+      { img: "p5.svg", text: "Little Loon went swimming with Mama. Little Loon got so sleepy.", anim: "swim", audio: "p5.mp3", speech: [0.05, 4.91] },
+      { img: "p6.svg", text: "\u201cHop on and sleep,\u201d said Mama. Little Loon did.", anim: "rock", audio: "p6.mp3", speech: [0.06, 3.72] },
+      { img: "p7.svg", text: "Little Loon swam all alone.", anim: "swim", audio: "p7.mp3", speech: [0.04, 2.36] },
+      { img: "p8.svg", text: "\u201cWhere is he?\u201d said Mama. \u201cWhere is he?\u201d said Papa.", anim: "turn", audio: "p8.mp3", speech: [0.08, 3.88] },
+      { img: "p9.svg", text: "\u201cThere he is!\u201d they said.", anim: "bounce", audio: "p9.mp3", speech: [0.06, 1.70] },
+      { img: "p10.svg", text: "\u201cDid you get sleepy?\u201d said Mama. \u201cDid you get cold?\u201d said Papa. \u201cI got lonely,\u201d said Little Loon.", anim: "float", audio: "p10.mp3", speech: [0.06, 7.47] }
+    ] },
+  { id: "marias-halloween", title: "Maria's Halloween", cover: "cover.svg",
+    pages: [
+      { img: "cover.svg", text: "Maria's Halloween", anim: "wobble", audio: "title.mp3", speech: [0.42, 2.16] },
+      { img: "p3.svg", text: "It is Halloween. Maria, Emily, and Luis go trick or treating.", anim: "march", audio: "p3.mp3", speech: [0.12, 6.00] },
+      { img: "p4.svg", text: "Look at Mr. Johnson's spider. Trick or treat, Mr. Johnson.", anim: "crawl", audio: "p4.mp3", speech: [0.27, 5.47] },
+      { img: "p5.svg", text: "Thank you for the treat, Mr. Johnson.", anim: "bounce", audio: "p5.mp3", speech: [0.24, 2.74] },
+      { img: "p6.svg", text: "Look at Mrs. Florio's ghost. Trick or treat, Mrs. Florio.", anim: "float", audio: "p6.mp3", speech: [0.21, 6.16] },
+      { img: "p7.svg", text: "Thank you for the treat, Mrs. Florio.", anim: "bounce", audio: "p7.mp3", speech: [0.28, 2.96] },
+      { img: "p8.svg", text: "Look at Ms. White's pumpkin. Trick or treat, Ms. White.", anim: "pulse", audio: "p8.mp3", speech: [0.19, 5.94] },
+      { img: "p9.svg", text: "Thank you for the treat, Ms. White.", anim: "bounce", audio: "p9.mp3", speech: [0.32, 2.92] },
+      { img: "p10.svg", text: "Look at our black cat.", anim: "wiggle", audio: "p10.mp3", speech: [0.15, 2.41] },
+      { img: "p11.svg", text: "Trick or treat, Abuela.", anim: "bounce", audio: "p11.mp3", speech: [0.20, 2.13] },
+      { img: "p12.svg", text: "Mama and Papa play a trick!", anim: "shake", audio: "p12.mp3", speech: [0.14, 3.08] }
+    ] },
+  { id: "my-neighborhood", title: "My Neighborhood", cover: "cover.svg",
+    pages: [
+      { img: "cover.svg", text: "My Neighborhood", anim: "bounce", audio: "title.mp3", speech: [0.06, 1.64] },
+      { img: "p3.svg", text: "This is my neighborhood.", anim: "turn", audio: "p3.mp3", speech: [0.05, 2.24] },
+      { img: "p4.svg", text: "There are houses in my neighborhood.", anim: "wobble", audio: "p4.mp3", speech: [0.08, 2.93] },
+      { img: "p5.svg", text: "There are streets in my neighborhood.", anim: "drive", audio: "p5.mp3", speech: [0.10, 3.20] },
+      { img: "p6.svg", text: "There is a school in my neighborhood.", anim: "bounce", audio: "p6.mp3", speech: [0.09, 3.36] },
+      { img: "p7.svg", text: "There is a park in my neighborhood.", anim: "hop", audio: "p7.mp3", speech: [0.06, 3.07] },
+      { img: "p8.svg", text: "There is a library in my neighborhood.", anim: "rock", audio: "p8.mp3", speech: [0.09, 3.27] },
+      { img: "p9.svg", text: "There is a fire station in my neighborhood.", anim: "shake", audio: "p9.mp3", speech: [0.10, 3.47] },
+      { img: "p10.svg", text: "There is a grocery store in my neighborhood.", anim: "wiggle", audio: "p10.mp3", speech: [0.13, 3.50] },
+      { img: "p11.svg", text: "There is a bakery in my neighborhood.", anim: "bounce", audio: "p11.mp3", speech: [0.08, 3.27] },
+      { img: "p12.svg", text: "I love where I live.", anim: "sway", audio: "p12.mp3", speech: [0.05, 2.29] }
+    ] },
+  { id: "my-new-school", title: "My New School", cover: "cover.svg",
+    pages: [
+      { img: "cover.svg", text: "My New School", anim: "bounce", audio: "title.mp3", speech: [0.20, 1.35] },
+      { img: "p3.svg", text: "I go to preschool now. Soon I will go to a new school.", anim: "march", audio: "p3.mp3", speech: [0.10, 5.32] },
+      { img: "p4.svg", text: "My preschool is in the country.", anim: "sway", audio: "p4.mp3", speech: [0.09, 2.35] },
+      { img: "p5.svg", text: "My new school is in the city.", anim: "turn", audio: "p5.mp3", speech: [0.10, 2.23] },
+      { img: "p6.svg", text: "I ride in a car to preschool.", anim: "drive", audio: "p6.mp3", speech: [0.10, 2.63] },
+      { img: "p7.svg", text: "I will ride the bus to my new school.", anim: "drive", audio: "p7.mp3", speech: [0.10, 3.01] },
+      { img: "p8.svg", text: "I am at preschool in the morning.", anim: "bounce", audio: "p8.mp3", speech: [0.10, 2.41] },
+      { img: "p9.svg", text: "I will be at my new school all day.", anim: "rock", audio: "p9.mp3", speech: [0.10, 3.30] },
+      { img: "p10.svg", text: "My teacher reads stories at preschool.", anim: "rock", audio: "p10.mp3", speech: [0.08, 2.87] },
+      { img: "p11.svg", text: "I will learn to read at my new school.", anim: "wobble", audio: "p11.mp3", speech: [0.10, 2.62] },
+      { img: "p12.svg", text: "I have friends at my preschool. I will have friends at my new school, too!", anim: "hop", audio: "p12.mp3", speech: [0.09, 5.78] }
+    ] },
+  { id: "no-lily-dont", title: "No, Lily, Don't!", cover: "cover.svg",
+    pages: [
+      { img: "cover.svg", text: "No, Lily, Don't!", anim: "shake", audio: "title.mp3", speech: [0.10, 1.54] },
+      { img: "p3.svg", text: "Lily the cat was bored.", anim: "rock", audio: "p3.mp3", speech: [0.08, 2.40] },
+      { img: "p4.svg", text: "Lily jumped at the red flowers. No, Lily, don't!", anim: "hop", audio: "p4.mp3", speech: [0.08, 4.65] },
+      { img: "p5.svg", text: "Lily jumped at the green bug. No, Lily, don't!", anim: "hop", audio: "p5.mp3", speech: [0.08, 4.35] },
+      { img: "p6.svg", text: "Lily jumped at the yellow butterfly. No, Lily, don't!", anim: "flutter", audio: "p6.mp3", speech: [0.03, 4.93] },
+      { img: "p7.svg", text: "Lily jumped at the gray bird. No, Lily, don't!", anim: "hop", audio: "p7.mp3", speech: [0.06, 4.56] },
+      { img: "p8.svg", text: "Lily jumped at the brown lizard. No, Lily, don't!", anim: "hop", audio: "p8.mp3", speech: [0.05, 4.23] },
+      { img: "p9.svg", text: "Lily jumped at the blue pot. No, Lily, don't!", anim: "shake", audio: "p9.mp3", speech: [0.06, 4.19] },
+      { img: "p10.svg", text: "Lily jumped at the orange ball. Yes, Lily, play!", anim: "bounce", audio: "p10.mp3", speech: [0.06, 4.38] }
+    ] },
+  { id: "nothing-scares-me", title: "Nothing Scares Me!", cover: "cover.svg",
+    pages: [
+      { img: "cover.svg", text: "Nothing Scares Me!", anim: "wobble", audio: "title.mp3", speech: [0.07, 1.79] },
+      { img: "p3.svg", text: "A vampire stands outside my door?", anim: "peek", audio: "p3.mp3", speech: [0.04, 2.71] },
+      { img: "p4.svg", text: "I'm not scared.", anim: "bounce", audio: "p4.mp3", speech: [0.04, 1.19] },
+      { img: "p5.svg", text: "A pirate laughs outside my door? I'm not scared.", anim: "wobble", audio: "p5.mp3", speech: [0.03, 5.25] },
+      { img: "p6.svg", text: "A gorilla stomps outside my door? I'm not scared.", anim: "stomp", audio: "p6.mp3", speech: [0.05, 5.54] },
+      { img: "p7.svg", text: "A mummy moans outside my door? I'm not scared.", anim: "sway", audio: "p7.mp3", speech: [0.03, 4.93] },
+      { img: "p8.svg", text: "A skeleton scratches outside my door? I'm not scared.", anim: "wiggle", audio: "p8.mp3", speech: [0.04, 5.55] },
+      { img: "p9.svg", text: "A monster stares outside my door? I'm not scared.", anim: "stomp", audio: "p9.mp3", speech: [0.05, 5.29] },
+      { img: "p10.svg", text: "A ghost whispers outside my door? I'm not scared.", anim: "float", audio: "p10.mp3", speech: [0.04, 5.27] },
+      { img: "p11.svg", text: "Broccoli for dinner waits outside my door?", anim: "peek", audio: "p11.mp3", speech: [0.04, 3.89] },
+      { img: "p12.svg", text: "Now I'm scared!", anim: "shake", audio: "p12.mp3", speech: [0.07, 1.90] }
+    ] },
+  { id: "our-good-night-story", title: "Our Good Night Story", cover: "cover.svg",
+    pages: [
+      { img: "cover.svg", text: "Our Good Night Story", anim: "rock", audio: "title.mp3", speech: [0.14, 1.78] },
+      { img: "p3.svg", text: "I choose a book. Mom chooses a book.", anim: "bounce", audio: "p3.mp3", speech: [0.15, 5.82] },
+      { img: "p4.svg", text: "I choose a book buddy. Mom chooses a book buddy.", anim: "wobble", audio: "p4.mp3", speech: [0.12, 5.64] },
+      { img: "p5.svg", text: "I choose a chair. Mom chooses a chair.", anim: "rock", audio: "p5.mp3", speech: [0.05, 5.34] },
+      { img: "p6.svg", text: "We read our books. \u201cWoof! Woof!\u201d says Lucky. \u201cNot now, Lucky,\u201d I say. \u201cWe're reading.\u201d", anim: "wiggle", audio: "p6.mp3", speech: [0.07, 10.94] },
+      { img: "p7.svg", text: "Lucky brings a book. Lucky brings a book buddy.", anim: "bounce", audio: "p7.mp3", speech: [0.07, 4.81] },
+      { img: "p8.svg", text: "Lucky climbs up on the chair. \u201cI think Lucky wants to read, too,\u201d I say.", anim: "hop", audio: "p8.mp3", speech: [0.12, 7.10] },
+      { img: "p9.svg", text: "We read to Lucky.", anim: "rock", audio: "p9.mp3", speech: [0.03, 1.91] },
+      { img: "p10.svg", text: "\u201cGood night, Lucky.\u201d", anim: "float", audio: "p10.mp3", speech: [0.12, 1.33] }
+    ] },
+  { id: "polly-gets-out", title: "Polly Gets Out", cover: "cover.svg",
+    pages: [
+      { img: "cover.svg", text: "Polly Gets Out", anim: "fly", audio: "title.mp3", speech: [0.03, 1.35] },
+      { img: "p3.svg", text: "Polly got out of her cage. She flew out the door.", anim: "fly", audio: "p3.mp3", speech: [0.03, 4.37] },
+      { img: "p4.svg", text: "Polly flew over the trees. She saw some houses.", anim: "fly", audio: "p4.mp3", speech: [0.03, 3.87] },
+      { img: "p5.svg", text: "Polly flew over the houses. She saw a path.", anim: "glide", audio: "p5.mp3", speech: [0.03, 4.47] },
+      { img: "p6.svg", text: "Polly flew over the path. She saw a pond.", anim: "fly", audio: "p6.mp3", speech: [0.03, 4.25] },
+      { img: "p7.svg", text: "Polly flew over the pond. She saw a playground.", anim: "glide", audio: "p7.mp3", speech: [0.03, 4.64] },
+      { img: "p8.svg", text: "Polly flew over the playground. She saw some flowers.", anim: "fly", audio: "p8.mp3", speech: [0.03, 4.48] },
+      { img: "p9.svg", text: "Polly flew over the flowers. She saw some children.", anim: "glide", audio: "p9.mp3", speech: [0.03, 4.17] },
+      { img: "p10.svg", text: "Polly flew over the children. She saw a cat.", anim: "fly", audio: "p10.mp3", speech: [0.03, 4.06] },
+      { img: "p11.svg", text: "\u201cSquawk,\u201d said Polly. Polly flew back home.", anim: "shake", audio: "p11.mp3", speech: [0.05, 4.33] },
+      { img: "p12.svg", text: "Polly flew into her cage. Phew! Polly was safe.", anim: "rock", audio: "p12.mp3", speech: [0.03, 5.32] }
+    ] },
+  { id: "senses", title: "Senses", cover: "cover.svg",
+    pages: [
+      { img: "cover.svg", text: "Senses", anim: "bounce", audio: "title.mp3", speech: [0.29, 1.08] },
+      { img: "p3.svg", text: "I like to learn about things. How do I learn about things? I use my five senses.", anim: "turn", audio: "p3.mp3", speech: [0.09, 7.73] },
+      { img: "p4.svg", text: "I use my eyes to see. I see birds and bees.", anim: "peek", audio: "p4.mp3", speech: [0.25, 5.19] },
+      { img: "p5.svg", text: "I use my ears to hear. I hear birds singing. I hear bees buzzing.", anim: "sway", audio: "p5.mp3", speech: [0.36, 7.73] },
+      { img: "p6.svg", text: "I use my nose to smell. I smell pretty flowers.", anim: "pulse", audio: "p6.mp3", speech: [0.53, 5.61] },
+      { img: "p7.svg", text: "I use my fingers to touch. I touch the fuzzy caterpillar.", anim: "crawl", audio: "p7.mp3", speech: [0.37, 5.28] },
+      { img: "p8.svg", text: "I use my tongue to taste. I taste sweet berries.", anim: "wiggle", audio: "p8.mp3", speech: [0.20, 5.08] },
+      { img: "p9.svg", text: "I like to go to my garden. I use my five senses. I use them to see and hear.", anim: "sway", audio: "p9.mp3", speech: [0.45, 8.23] },
+      { img: "p10.svg", text: "I use them to smell and taste. I use them to touch. I learn a lot from my senses.", anim: "bounce", audio: "p10.mp3", speech: [0.36, 8.65] }
+    ] },
+  { id: "sky-high", title: "Sky High!", cover: "cover.svg",
+    pages: [
+      { img: "cover.svg", text: "Sky High!", anim: "swing", audio: "title.mp3", speech: [0.14, 1.42] },
+      { img: "p3.svg", text: "One little monkey finds a log. She climbs onto the bumpy end.", anim: "crawl", audio: "p3.mp3", speech: [0.10, 6.59] },
+      { img: "p4.svg", text: "The mossy end goes up.", anim: "swing", audio: "p4.mp3", speech: [0.10, 2.26] },
+      { img: "p5.svg", text: "Two monkeys climb on the mossy end.", anim: "crawl", audio: "p5.mp3", speech: [0.10, 3.22] },
+      { img: "p6.svg", text: "The bumpy end goes up.", anim: "swing", audio: "p6.mp3", speech: [0.09, 2.19] },
+      { img: "p7.svg", text: "Three monkeys climb on the bumpy end. The mossy end goes up.", anim: "swing", audio: "p7.mp3", speech: [0.08, 6.56] },
+      { img: "p8.svg", text: "Two monkeys climb on the mossy end.", anim: "crawl", audio: "p8.mp3", speech: [0.13, 3.31] },
+      { img: "p9.svg", text: "Both ends are up.", anim: "wobble", audio: "p9.mp3", speech: [0.05, 2.04] },
+      { img: "p10.svg", text: "All the monkeys climb on the mossy end. The bumpy end goes up.", anim: "swing", audio: "p10.mp3", speech: [0.14, 6.58] },
+      { img: "p11.svg", text: "A big gorilla jumps on the bumpy end.", anim: "stomp", audio: "p11.mp3", speech: [0.06, 3.76] },
+      { img: "p12.svg", text: "All the monkeys go sky high!", anim: "fly", audio: "p12.mp3", speech: [0.14, 2.94] }
+    ] },
+  { id: "swamp-music", title: "Swamp Music", cover: "cover.svg",
+    pages: [
+      { img: "cover.svg", text: "Swamp Music", anim: "sway", audio: "title.mp3", speech: [0.10, 1.33] },
+      { img: "p3.svg", text: "\u201cThe swamp is too quiet,\u201d said Ben Bear. \u201cWe need more fun.\u201d", anim: "rock", audio: "p3.mp3", speech: [0.08, 7.07] },
+      { img: "p4.svg", text: "\u201cA band would be fun,\u201d said Snap the crayfish.", anim: "wobble", audio: "p4.mp3", speech: [0.08, 4.26] },
+      { img: "p5.svg", text: "\u201cA band!\u201d Gabby Grasshopper said. \u201cWhat can we play?\u201d", anim: "hop", audio: "p5.mp3", speech: [0.06, 5.26] },
+      { img: "p6.svg", text: "\u201cI could snap my claws like this,\u201d said Snap. Snap-snap, snap-snap.", anim: "shake", audio: "p6.mp3", speech: [0.12, 6.83] },
+      { img: "p7.svg", text: "\u201cI can play my belly,\u201d said Ben. \u201cIt can go boom-boom.\u201d", anim: "stomp", audio: "p7.mp3", speech: [0.06, 5.72] },
+      { img: "p8.svg", text: "\u201cI can play my legs,\u201d said Gabby. \u201cThey can zing-zing-zing.\u201d", anim: "buzz", audio: "p8.mp3", speech: [0.08, 6.39] },
+      { img: "p9.svg", text: "\u201cI can go sissssss with my tongue!\u201d said Sissy Snake.", anim: "wiggle", audio: "p9.mp3", speech: [0.03, 5.62] },
+      { img: "p10.svg", text: "\u201cThen we can make music!\u201d said Gabby. \u201cIt will be fun!\u201d", anim: "bounce", audio: "p10.mp3", speech: [0.15, 5.44] },
+      { img: "p11.svg", text: "What is that sound? Where is it coming from? It's swamp music!", anim: "turn", audio: "p11.mp3", speech: [0.08, 6.06] },
+      { img: "p12.svg", text: "Snap-snap, boom-boom, sissssss, and zing-zing-zing. The whole swamp came to dance and sing.", anim: "sway", audio: "p12.mp3", speech: [0.05, 11.51] }
+    ] },
+  { id: "tadpole-teasing", title: "Tadpole Teasing", cover: "cover.svg",
+    pages: [
+      { img: "cover.svg", text: "Tadpole Teasing", anim: "swim", audio: "title.mp3", speech: [0.09, 1.88] },
+      { img: "p3.svg", text: "Taddy was like all the other tadpoles.", anim: "swim", audio: "p3.mp3", speech: [0.04, 3.35] },
+      { img: "p4.svg", text: "Then, Taddy grew back legs.", anim: "wiggle", audio: "p4.mp3", speech: [0.09, 3.04] },
+      { img: "p5.svg", text: "\u201cYou are strange,\u201d the other tadpoles said.", anim: "rock", audio: "p5.mp3", speech: [0.10, 4.27] },
+      { img: "p6.svg", text: "Next, Taddy grew front legs.", anim: "wiggle", audio: "p6.mp3", speech: [0.06, 2.82] },
+      { img: "p7.svg", text: "\u201cYou are odd,\u201d the other tadpoles said.", anim: "rock", audio: "p7.mp3", speech: [0.03, 4.02] },
+      { img: "p8.svg", text: "Next, Taddy's tail became smaller and smaller.", anim: "grow", audio: "p8.mp3", speech: [0.04, 4.36] },
+      { img: "p9.svg", text: "\u201cYou are strange,\u201d the other tadpoles said.", anim: "rock", audio: "p9.mp3", speech: [0.08, 4.25] },
+      { img: "p10.svg", text: "Then, the other tadpoles grew back legs, too.", anim: "swim", audio: "p10.mp3", speech: [0.13, 3.96] },
+      { img: "p11.svg", text: "\u201cYou are not odd,\u201d the other tadpoles said. \u201cYou are just growing faster.\u201d", anim: "bounce", audio: "p11.mp3", speech: [0.09, 6.42] },
+      { img: "p12.svg", text: "\u201cWe are excited,\u201d the other tadpoles said. \u201cWe will be frogs like you soon.\u201d", anim: "hop", audio: "p12.mp3", speech: [0.04, 6.35] }
+    ] },
+  { id: "the-busy-pond", title: "The Busy Pond", cover: "cover.svg",
+    pages: [
+      { img: "cover.svg", text: "The Busy Pond", anim: "sway", audio: "title.mp3", speech: [0.05, 1.66] },
+      { img: "p3.svg", text: "I see water when I go to the pond. I can see land all around the water.", anim: "float", audio: "p3.mp3", speech: [0.03, 7.50] },
+      { img: "p4.svg", text: "I see cattails when I go to the pond. They are very tall.", anim: "sway", audio: "p4.mp3", speech: [0.04, 6.40] },
+      { img: "p5.svg", text: "I see lily pads when I go to the pond. They are very round.", anim: "float", audio: "p5.mp3", speech: [0.03, 6.44] },
+      { img: "p6.svg", text: "I see frogs when I go to the pond. They sit on the lily pads.", anim: "hop", audio: "p6.mp3", speech: [0.03, 6.57] },
+      { img: "p7.svg", text: "I see turtles when I go to the pond. They sit on a log.", anim: "crawl", audio: "p7.mp3", speech: [0.04, 6.08] },
+      { img: "p8.svg", text: "I see ducks when I go to the pond. They swim on the water.", anim: "swim", audio: "p8.mp3", speech: [0.03, 5.77] },
+      { img: "p9.svg", text: "I see fish when I go to the pond. They swim in the water.", anim: "swim", audio: "p9.mp3", speech: [0.03, 6.22] },
+      { img: "p10.svg", text: "I see many things when I go to the pond. The pond is a busy place.", anim: "bounce", audio: "p10.mp3", speech: [0.03, 6.35] }
+    ] },
+  { id: "the-mitten", title: "The Mitten", cover: "cover.svg",
+    pages: [
+      { img: "cover.svg", text: "The Mitten", anim: "wobble", audio: "title.mp3", speech: [0.27, 1.04] },
+      { img: "p3.svg", text: "The bear was cold. The bear got into the warm mitten.", anim: "stomp", audio: "p3.mp3", speech: [0.27, 5.58] },
+      { img: "p4.svg", text: "The fox was cold, too. He got into the mitten with the bear.", anim: "wiggle", audio: "p4.mp3", speech: [0.23, 5.11] },
+      { img: "p5.svg", text: "Squish, squash, squeeze. Ah.", anim: "wiggle", audio: "p5.mp3", speech: [0.30, 5.76] },
+      { img: "p6.svg", text: "The rabbit was cold. She got into the warm mitten, too.", anim: "hop", audio: "p6.mp3", speech: [0.30, 4.78] },
+      { img: "p7.svg", text: "Squish, squash, squeeze. Ah.", anim: "wiggle", audio: "p7.mp3", speech: [0.40, 6.76] },
+      { img: "p8.svg", text: "The blue jay was cold, too. He got into the mitten after rabbit.", anim: "flutter", audio: "p8.mp3", speech: [0.37, 5.17] },
+      { img: "p9.svg", text: "Squish, squash, squeeze. Ah.", anim: "wiggle", audio: "p9.mp3", speech: [0.36, 7.07] },
+      { img: "p10.svg", text: "The ant was cold. The ant got into the mitten.", anim: "crawl", audio: "p10.mp3", speech: [0.31, 4.17] },
+      { img: "p11.svg", text: "Squish, squash, squeeze.", anim: "grow", audio: "p11.mp3", speech: [0.34, 3.63] },
+      { img: "p12.svg", text: "KABOOM!", anim: "shake", audio: "p12.mp3", speech: [0.11, 1.11] }
+    ] },
+  { id: "the-sky-is-falling", title: "The Sky Is Falling", cover: "cover.svg",
+    pages: [
+      { img: "cover.svg", text: "The Sky Is Falling", anim: "shake", audio: "title.mp3", speech: [0.24, 2.11] },
+      { img: "p3.svg", text: "A nut falls from a tree. The nut hits Rabbit.", anim: "shake", audio: "p3.mp3", speech: [0.16, 4.51] },
+      { img: "p4.svg", text: "Rabbit runs to tell Fox. \u201cThe sky is falling,\u201d says Rabbit.", anim: "march", audio: "p4.mp3", speech: [0.29, 6.09] },
+      { img: "p5.svg", text: "Fox runs to tell Bear. \u201cThe sky is falling,\u201d says Fox.", anim: "march", audio: "p5.mp3", speech: [0.28, 6.61] },
+      { img: "p6.svg", text: "Bear runs to tell Squirrel. \u201cThe sky is falling,\u201d says Bear.", anim: "stomp", audio: "p6.mp3", speech: [0.19, 6.89] },
+      { img: "p7.svg", text: "Squirrel runs to tell Deer. \u201cThe sky is falling,\u201d says Squirrel.", anim: "march", audio: "p7.mp3", speech: [0.27, 7.22] },
+      { img: "p8.svg", text: "Deer runs to tell Mouse. \u201cThe sky is falling,\u201d says Deer.", anim: "march", audio: "p8.mp3", speech: [0.26, 6.28] },
+      { img: "p9.svg", text: "Mouse runs to tell Wise Old Owl. \u201cThe sky is falling,\u201d says Mouse. \u201cNo, it is not,\u201d says Wise Old Owl.", anim: "turn", audio: "p9.mp3", speech: [0.42, 13.24] },
+      { img: "p10.svg", text: "\u201cA nut fell,\u201d says Wise Old Owl. \u201cIt hit Rabbit on the head.\u201d", anim: "wobble", audio: "p10.mp3", speech: [0.72, 7.18] }
+    ] },
+  { id: "the-team", title: "The Team", cover: "cover.svg",
+    pages: [
+      { img: "cover.svg", text: "The Team", anim: "bounce", audio: "title.mp3", speech: [0.11, 0.91] },
+      { img: "p3.svg", text: "Teams have players. A baseball team has nine players. Each player is important.", anim: "march", audio: "p3.mp3", speech: [0.11, 10.68] },
+      { img: "p4.svg", text: "The pitcher is very important. She pitches the ball to the batter.", anim: "swing", audio: "p4.mp3", speech: [0.05, 6.84] },
+      { img: "p5.svg", text: "The batter is very important. He hits the ball the pitcher pitches.", anim: "swing", audio: "p5.mp3", speech: [0.08, 6.79] },
+      { img: "p6.svg", text: "The catcher is very important. He catches the ball the pitcher pitches.", anim: "pulse", audio: "p6.mp3", speech: [0.07, 7.27] },
+      { img: "p7.svg", text: "The infielder is very important. She catches the ball the batter hits.", anim: "hop", audio: "p7.mp3", speech: [0.06, 6.82] },
+      { img: "p8.svg", text: "The outfielder is very important. He catches the ball the batter hits.", anim: "hop", audio: "p8.mp3", speech: [0.07, 6.64] },
+      { img: "p9.svg", text: "All the players are important. To win, a team needs each player.", anim: "bounce", audio: "p9.mp3", speech: [0.08, 6.53] },
+      { img: "p10.svg", text: "Baseball is a team sport. Players play together to win.", anim: "turn", audio: "p10.mp3", speech: [0.06, 5.65] }
+    ] },
+  { id: "to-the-store", title: "To the Store", cover: "cover.svg",
+    pages: [
+      { img: "cover.svg", text: "To the Store", anim: "bounce", audio: "title.mp3", speech: [0.28, 1.31] },
+      { img: "p3.svg", text: "Katie likes to go to the store. She likes to shop.", anim: "bounce", audio: "p3.mp3", speech: [0.24, 4.36] },
+      { img: "p4.svg", text: "She goes to the bookstore with her mom. She shops for a book.", anim: "rock", audio: "p4.mp3", speech: [0.18, 5.03] },
+      { img: "p5.svg", text: "She likes going to the food store with her dad. She likes shopping for food.", anim: "drive", audio: "p5.mp3", speech: [0.34, 5.86] },
+      { img: "p6.svg", text: "She goes to the toy store with her grandfather. She buys a toy.", anim: "wiggle", audio: "p6.mp3", speech: [0.32, 5.31] },
+      { img: "p7.svg", text: "She goes to the clothing store with her mom. She looks for a coat.", anim: "turn", audio: "p7.mp3", speech: [0.37, 5.51] },
+      { img: "p8.svg", text: "She likes going to the shoe store with her grandmother. She buys new shoes.", anim: "stomp", audio: "p8.mp3", speech: [0.27, 5.98] },
+      { img: "p9.svg", text: "She goes to the pet store. She looks for a pet.", anim: "peek", audio: "p9.mp3", speech: [0.14, 3.97] },
+      { img: "p10.svg", text: "Katie likes the pet store best. She buys a puppy.", anim: "hop", audio: "p10.mp3", speech: [0.14, 4.44] }
+    ] },
+  { id: "to-the-woods", title: "To the Woods", cover: "cover.svg",
+    pages: [
+      { img: "cover.svg", text: "To the Woods", anim: "sway", audio: "title.mp3", speech: [0.05, 1.37] },
+      { img: "p3.svg", text: "I see trees when I go to the woods. I see big and little trees.", anim: "sway", audio: "p3.mp3", speech: [0.08, 7.42] },
+      { img: "p4.svg", text: "I see a squirrel in the woods. It climbs up a tree. The squirrel sees me.", anim: "crawl", audio: "p4.mp3", speech: [0.03, 8.66] },
+      { img: "p5.svg", text: "I see birds when I go to the woods. They fly around.", anim: "fly", audio: "p5.mp3", speech: [0.05, 5.82] },
+      { img: "p6.svg", text: "The birds see me.", anim: "peek", audio: "p6.mp3", speech: [0.06, 1.92] },
+      { img: "p7.svg", text: "I see a fox in the woods. It goes into a log. The fox sees me.", anim: "peek", audio: "p7.mp3", speech: [0.04, 8.04] },
+      { img: "p8.svg", text: "I see bugs in the woods. They crawl in the grass. The bugs see me.", anim: "crawl", audio: "p8.mp3", speech: [0.05, 7.08] },
+      { img: "p9.svg", text: "I see a bear in the woods. It is hiding in the bushes. The bear sees me.", anim: "peek", audio: "p9.mp3", speech: [0.03, 7.49] },
+      { img: "p10.svg", text: "I run from the bear.", anim: "march", audio: "p10.mp3", speech: [0.04, 1.77] }
+    ] },
+  { id: "we-give-away", title: "We Give Away", cover: "cover.svg",
+    pages: [
+      { img: "cover.svg", text: "We Give Away", anim: "bounce", audio: "title.mp3", speech: [0.05, 1.57] },
+      { img: "p3.svg", text: "Mom and I are giving away old things.", anim: "bounce", audio: "p3.mp3", speech: [0.06, 3.35] },
+      { img: "p4.svg", text: "I put my old bear in the pile.", anim: "rock", audio: "p4.mp3", speech: [0.03, 2.72] },
+      { img: "p5.svg", text: "I put my old puzzle in the pile.", anim: "wobble", audio: "p5.mp3", speech: [0.06, 2.58] },
+      { img: "p6.svg", text: "I put my old toy in the pile.", anim: "drive", audio: "p6.mp3", speech: [0.05, 2.70] },
+      { img: "p7.svg", text: "I put my old boots in the pile.", anim: "stomp", audio: "p7.mp3", speech: [0.04, 2.67] },
+      { img: "p8.svg", text: "I put my old hat in the pile.", anim: "wobble", audio: "p8.mp3", speech: [0.04, 2.68] },
+      { img: "p9.svg", text: "I put my old blanket in the pile.", anim: "float", audio: "p9.mp3", speech: [0.06, 2.91] },
+      { img: "p10.svg", text: "I put my old book in the pile.", anim: "rock", audio: "p10.mp3", speech: [0.04, 2.60] },
+      { img: "p11.svg", text: "It feels good to give away old things.", anim: "pulse", audio: "p11.mp3", speech: [0.09, 3.09] },
+      { img: "p12.svg", text: "It feels great to keep my old bear.", anim: "rock", audio: "p12.mp3", speech: [0.07, 3.04] }
+    ] },
+  { id: "welcome-back-butterflies", title: "Welcome Back, Butterflies", cover: "cover.svg",
+    pages: [
+      { img: "cover.svg", text: "Welcome Back, Butterflies", anim: "fly", audio: "title.mp3", speech: [0.09, 1.98] },
+      { img: "p3.svg", text: "I love butterflies. I love the orange and black ones.", anim: "fly", audio: "p3.mp3", speech: [0.09, 4.56] },
+      { img: "p4.svg", text: "In the fall, they fly south. They fly away from me.", anim: "glide", audio: "p4.mp3", speech: [0.08, 4.51] },
+      { img: "p5.svg", text: "In the spring, they fly north. They fly back to me.", anim: "fly", audio: "p5.mp3", speech: [0.05, 4.40] },
+      { img: "p6.svg", text: "They fly back to lay their eggs. They need the right plants for their eggs.", anim: "sway", audio: "p6.mp3", speech: [0.08, 5.91] },
+      { img: "p7.svg", text: "I plant seeds in my yard. I water the seeds.", anim: "rock", audio: "p7.mp3", speech: [0.09, 4.21] },
+      { img: "p8.svg", text: "I watch the seeds sprout.", anim: "grow", audio: "p8.mp3", speech: [0.08, 1.90] },
+      { img: "p9.svg", text: "I watch the plants grow.", anim: "grow", audio: "p9.mp3", speech: [0.07, 1.98] },
+      { img: "p10.svg", text: "My yard has the right plants now. Welcome back, butterflies!", anim: "fly", audio: "p10.mp3", speech: [0.03, 5.19] }
+    ] },
+  { id: "what-do-you-see", title: "What Do You See?", cover: "cover.svg",
+    pages: [
+      { img: "cover.svg", text: "What Do You See?", anim: "pulse", audio: "title.mp3", speech: [0.07, 1.56] },
+      { img: "p3.svg", text: "Ink falls on the paper. What do you see? I see a mouse.", anim: "peek", audio: "p3.mp3", speech: [0.03, 7.86] },
+      { img: "p4.svg", text: "Milk spills on the floor. What do you see? I see a rabbit.", anim: "hop", audio: "p4.mp3", speech: [0.08, 7.48] },
+      { img: "p5.svg", text: "Pencil pieces fall on the floor. What do you see? I see a tree.", anim: "sway", audio: "p5.mp3", speech: [0.21, 8.50] },
+      { img: "p6.svg", text: "Bumps grow on a tree. What do you see? I see a face looking at me.", anim: "peek", audio: "p6.mp3", speech: [0.11, 8.17] },
+      { img: "p7.svg", text: "Ice forms on a window. What do you see? I see a fern.", anim: "sway", audio: "p7.mp3", speech: [0.04, 7.48] },
+      { img: "p8.svg", text: "A cloud moves across the sky. What do you see? I see a running lamb.", anim: "glide", audio: "p8.mp3", speech: [0.06, 8.68] },
+      { img: "p9.svg", text: "Bark grows on a tree. What do you see? I see a heart.", anim: "pulse", audio: "p9.mp3", speech: [0.05, 7.18] },
+      { img: "p10.svg", text: "Look closely. There is so much to see.", anim: "turn", audio: "p10.mp3", speech: [0.05, 4.14] }
+    ] },
+  { id: "what", title: "What?", cover: "cover.svg",
+    pages: [
+      { img: "cover.svg", text: "What?", anim: "wiggle", audio: "title.mp3", speech: [0.27, 1.06] },
+      { img: "p3.svg", text: "\u201cWhat?\u201d asked Curious Cat.", anim: "shake", audio: "p3.mp3", speech: [0.23, 2.79] },
+      { img: "p4.svg", text: "\u201cWhat is for breakfast?\u201d asked Curious Cat. \u201cFish,\u201d said Mother Cat.", anim: "bounce", audio: "p4.mp3", speech: [0.24, 7.52] },
+      { img: "p5.svg", text: "\u201cWhat is for morning snack?\u201d asked Curious Cat. Mother Cat said, \u201cFish.\u201d", anim: "wobble", audio: "p5.mp3", speech: [0.49, 8.20] },
+      { img: "p6.svg", text: "\u201cWhat can I have for lunch?\u201d asked Curious Cat. \u201cFish is for lunch,\u201d said Mother Cat.", anim: "peek", audio: "p6.mp3", speech: [0.56, 9.15] },
+      { img: "p7.svg", text: "\u201cWhat is for afternoon snack?\u201d asked Curious Cat. \u201cFish,\u201d said Mother Cat.", anim: "float", audio: "p7.mp3", speech: [0.69, 8.90] },
+      { img: "p8.svg", text: "\u201cWhat are we having for dinner?\u201d asked Curious Cat. \u201cFor dinner we are having fish,\u201d said Mother Cat.", anim: "rock", audio: "p8.mp3", speech: [0.43, 9.91] },
+      { img: "p9.svg", text: "\u201cFish, fish, fish,\u201d said Curious Cat. \u201cAll we have is fish.\u201d", anim: "stomp", audio: "p9.mp3", speech: [0.44, 7.40] },
+      { img: "p10.svg", text: "\u201cPlease, please can I have pizza? No more fish, please,\u201d said Curious Cat.", anim: "bounce", audio: "p10.mp3", speech: [0.43, 9.10] }
+    ] },
+  { id: "where-animals-live", title: "Where Animals Live", cover: "cover.svg",
+    pages: [
+      { img: "cover.svg", text: "Where Animals Live", anim: "sway", audio: "title.mp3", speech: [0.13, 1.48] },
+      { img: "p3.svg", text: "Animals live in many different places. Some live above the ground. Some live in the ground. Some live on the ground. Some live in the water.", anim: "turn", audio: "p3.mp3", speech: [0.06, 12.58] },
+      { img: "p4.svg", text: "This bird lives in the trees. The monkey lives in the trees, too.", anim: "swing", audio: "p4.mp3", speech: [0.06, 5.58] },
+      { img: "p5.svg", text: "This frog lives in a pond. The turtle lives in a pond, too.", anim: "hop", audio: "p5.mp3", speech: [0.04, 5.36] },
+      { img: "p6.svg", text: "This prairie dog lives in a burrow. The woodchuck lives in a burrow, too.", anim: "peek", audio: "p6.mp3", speech: [0.04, 5.82] },
+      { img: "p7.svg", text: "These bats live in a cave. This bear lives in a cave, too.", anim: "fly", audio: "p7.mp3", speech: [0.03, 5.33] },
+      { img: "p8.svg", text: "This deer lives in the woods. The fox lives in the woods, too.", anim: "sway", audio: "p8.mp3", speech: [0.04, 5.09] },
+      { img: "p9.svg", text: "This octopus lives in the ocean. The whale lives in the ocean, too.", anim: "swim", audio: "p9.mp3", speech: [0.06, 5.01] },
+      { img: "p10.svg", text: "Mandy and Michael live in a house. People are animals, too.", anim: "bounce", audio: "p10.mp3", speech: [0.06, 5.21] }
+    ] },
+  { id: "where-plants-grow", title: "Where Plants Grow", cover: "cover.svg",
+    pages: [
+      { img: "cover.svg", text: "Where Plants Grow", anim: "grow", audio: "title.mp3", speech: [0.23, 1.56] },
+      { img: "p3.svg", text: "Plants grow in many places. They can grow outside. They can grow inside, too.", anim: "sway", audio: "p3.mp3", speech: [0.39, 7.05] },
+      { img: "p4.svg", text: "Most plants grow in soil.", anim: "grow", audio: "p4.mp3", speech: [0.20, 2.28] },
+      { img: "p5.svg", text: "Some plants grow in pots. There is soil inside the pots.", anim: "rock", audio: "p5.mp3", speech: [0.37, 5.10] },
+      { img: "p6.svg", text: "Some plants grow in sand.", anim: "sway", audio: "p6.mp3", speech: [0.25, 2.20] },
+      { img: "p7.svg", text: "Some plants grow in water.", anim: "float", audio: "p7.mp3", speech: [0.18, 1.96] },
+      { img: "p8.svg", text: "Some plants grow on rocks.", anim: "grow", audio: "p8.mp3", speech: [0.24, 2.26] },
+      { img: "p9.svg", text: "Some plants even grow on other plants.", anim: "sway", audio: "p9.mp3", speech: [0.18, 3.17] },
+      { img: "p10.svg", text: "Plants need three things to grow. They need water, air, and sunlight.", anim: "pulse", audio: "p10.mp3", speech: [0.22, 6.67] }
+    ] },
+  { id: "why-cant-i", title: "Why Can't I?", cover: "cover.svg",
+    pages: [
+      { img: "cover.svg", text: "Why Can't I?", anim: "wiggle", audio: "title.mp3", speech: [0.07, 1.22] },
+      { img: "p3.svg", text: "\u201cWhy can't I jump on the bed?\u201d asked Jose.", anim: "hop", audio: "p3.mp3", speech: [0.06, 3.40] },
+      { img: "p4.svg", text: "\u201cBecause I said so,\u201d said Mom.", anim: "shake", audio: "p4.mp3", speech: [0.05, 2.97] },
+      { img: "p5.svg", text: "\u201cWhy can't I paint on the floor?\u201d asked Jose. \u201cBecause I said so,\u201d said Mom.", anim: "wobble", audio: "p5.mp3", speech: [0.05, 7.24] },
+      { img: "p6.svg", text: "\u201cWhy can't I dance on the table?\u201d asked Jose. \u201cBecause I said so,\u201d said Mom.", anim: "bounce", audio: "p6.mp3", speech: [0.06, 7.00] },
+      { img: "p7.svg", text: "\u201cWhy can't I climb on the shelves?\u201d asked Jose. \u201cBecause I said so,\u201d said Mom.", anim: "crawl", audio: "p7.mp3", speech: [0.06, 7.45] },
+      { img: "p8.svg", text: "\u201cWhy can't I slide in the kitchen?\u201d asked Jose. \u201cBecause I said so,\u201d said Mom.", anim: "drive", audio: "p8.mp3", speech: [0.05, 7.06] },
+      { img: "p9.svg", text: "\u201cWhy can't I have any fun?\u201d asked Jose.", anim: "shake", audio: "p9.mp3", speech: [0.05, 3.39] },
+      { img: "p10.svg", text: "\u201cYour fun needs to be safe,\u201d said Mom.", anim: "rock", audio: "p10.mp3", speech: [0.04, 3.05] },
+      { img: "p11.svg", text: "\u201cCan I wash the dog?\u201d asked Jose.", anim: "wiggle", audio: "p11.mp3", speech: [0.04, 2.86] },
+      { img: "p12.svg", text: "\u201cYou can!\u201d said Mom.", anim: "bounce", audio: "p12.mp3", speech: [0.06, 2.08] }
+    ] },
+  { id: "workers", title: "Workers", cover: "cover.svg",
+    pages: [
+      { img: "cover.svg", text: "Workers", anim: "march", audio: "title.mp3", speech: [0.03, 0.83] },
+      { img: "p3.svg", text: "There are many kinds of workers. Workers do many kinds of work.", anim: "march", audio: "p3.mp3", speech: [0.05, 5.69] },
+      { img: "p4.svg", text: "This farmer is a worker. He farms wheat for bread.", anim: "drive", audio: "p4.mp3", speech: [0.05, 4.81] },
+      { img: "p5.svg", text: "This trucker is a worker. She trucks wheat to the mill.", anim: "drive", audio: "p5.mp3", speech: [0.04, 4.90] },
+      { img: "p6.svg", text: "This miller is a worker. She grinds wheat into flour.", anim: "wobble", audio: "p6.mp3", speech: [0.04, 5.05] },
+      { img: "p7.svg", text: "This baker is a worker. He uses flour to bake bread.", anim: "rock", audio: "p7.mp3", speech: [0.04, 5.27] },
+      { img: "p8.svg", text: "This grocer is a worker. He sells bread to the dad.", anim: "bounce", audio: "p8.mp3", speech: [0.04, 4.81] },
+      { img: "p9.svg", text: "This dad is a worker. He makes dinner for his family.", anim: "pulse", audio: "p9.mp3", speech: [0.04, 4.76] },
+      { img: "p10.svg", text: "What kinds of workers do you know? What kinds of work do they do?", anim: "turn", audio: "p10.mp3", speech: [0.04, 5.54] }
+    ] }
+];
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+const SPK = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+const synth = window.speechSynthesis;
+const RATE = 0.8; // slower, clearer speech for young readers
+
+let book = null, cur = 0, audio = null, auto = true, scrollTimer = null, wordTimer = null, voice = null, runId = 0;
+try { auto = localStorage.getItem("autoRead") !== "0"; } catch (e) {}
+
+/* pick a clear English voice, preferring NZ / AU / UK, then US */
+function pickVoice() {
+  if (!synth) return;
+  const vs = synth.getVoices().filter(v => /^en[-_]/i.test(v.lang));
+  const score = v => {
+    let s = 0;
+    if (/en[-_]NZ/i.test(v.lang)) s += 40; else if (/en[-_](AU|GB)/i.test(v.lang)) s += 30; else if (/en[-_]US/i.test(v.lang)) s += 20;
+    if (/natural|neural|enhanced|premium|google|samantha|karen|catherine|serena|daniel/i.test(v.name)) s += 15;
+    if (v.localService) s += 3;
+    return s;
+  };
+  vs.sort((a, b) => score(b) - score(a));
+  voice = vs[0] || null;
+}
+if (synth) { pickVoice(); synth.addEventListener?.("voiceschanged", pickVoice); }
+
+const splitWords = t => t.split(/\s+/).filter(Boolean);
+
+/* Two books a day. The books are shuffled into rounds; each day takes the next two from the
+   round, so no book comes back until every book has been shown once. The same two stay all day
+   (the day turns over at local midnight). Add ?all to the address to see every book. */
+/* Set to true to show every book on the shelf (for testing). false = two books a day. */
+const SHOW_ALL = false;
+function todaysBooks() {
+  const n = BOOKS.length;
+  if (SHOW_ALL || n <= 2 || new URLSearchParams(location.search).has("all")) return BOOKS;
+  const now = new Date();
+  const day = Math.floor((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(2026, 11, 6)) / 864e5);   // day 0 = 6 Dec 2026, when this site switched to two a day, so the first round starts fresh
+  const rand = seed => () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  const shuffled = r => {           // the same order every time for round r
+    const a = BOOKS.map((_, i) => i), next = rand(9973 * (r + 7) + 1);
+    for (let i = n - 1; i > 0; i--) { const j = Math.floor(next() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  };
+  const round = r => {              // a new round never starts with the book that ended the last one
+    const a = shuffled(r);
+    if (r > 0 && a[0] === shuffled(r - 1)[n - 1]) [a[0], a[1]] = [a[1], a[0]];
+    return a;
+  };
+  const pick = i => { i = ((i % 1e7) + 1e7) % 1e7; return round(Math.floor(i / n))[i % n]; };
+  return [pick(2 * day), pick(2 * day + 1)].map(i => BOOKS[i]);
+}
+const SHELF = todaysBooks();
+if (SHELF.length < BOOKS.length) { $("shelf").classList.add("today"); $("sub").textContent = "Today\u2019s two books. Tap one to read!"; $("more").textContent = "Two new books tomorrow!"; }
+$("shelf").innerHTML = SHELF.map(b =>
+  `<button class="cover" data-id="${esc(b.id)}"><img src="books/${esc(b.id)}/${esc(b.cover)}" alt=""><span>${esc(b.title)}</span></button>`).join("");
+
+function note(msg) {
+  const n = $("note"); n.textContent = msg; n.hidden = false;
+  clearTimeout(note.t); note.t = setTimeout(() => n.hidden = true, 4000);
+}
+function lightWord(pic, k) {
+  pic.querySelectorAll(".w").forEach((w, j) => w.classList.toggle("on", j === k));
+}
+function stop() {
+  runId++;
+  clearInterval(wordTimer);
+  if (audio) { audio.pause(); audio = null; }
+  if (synth) synth.cancel();
+  document.querySelectorAll(".pic.playing").forEach(p => p.classList.remove("playing"));
+  document.querySelectorAll(".w.on").forEach(w => w.classList.remove("on"));
+}
+function finish(pic, id) {
+  if (id !== runId) return;
+  clearInterval(wordTimer);
+  pic.classList.remove("playing"); lightWord(pic, -1);
+}
+
+/* step through the words on a timer — used for recordings, and when a voice gives no word events */
+function timedWords(pic, n, ms, id) {
+  let k = 0; lightWord(pic, 0);
+  wordTimer = setInterval(() => { if (id !== runId) return; k++; lightWord(pic, k < n ? k : -1); if (k >= n) clearInterval(wordTimer); }, ms);
+}
+
+function say(text, pic, onWord, done) {
+  if (!synth) { note("This browser has no built-in voice. Try Chrome, Safari or Edge."); done(); return; }
+  const u = new SpeechSynthesisUtterance(text);
+  if (voice) u.voice = voice;
+  u.lang = voice ? voice.lang : "en-NZ";
+  u.rate = RATE; u.pitch = 1.05;
+  if (onWord) u.onboundary = onWord;
+  u.onend = u.onerror = done;
+  synth.speak(u);
+}
+
+function play(i, onlyWord = -1) {
+  stop();
+  const id = runId, p = book.pages[i];
+  const pic = document.querySelector(`.pic[data-i="${i}"]`);
+  if (!pic) return;
+  pic.classList.add("playing");
+  const words = splitWords(p.text);
+
+  if (onlyWord >= 0 && !p.audio) {                    // tap one word: say just that word
+    lightWord(pic, onlyWord);
+    say(words[onlyWord].replace(/[^\w'-]/g, ""), pic, null, () => finish(pic, id));
+    return;
+  }
+  if (p.audio) {                              // recording, played as-is; highlight follows its playback time
+    const a = audio = new Audio(`books/${book.id}/${p.audio}`);
+    const tick = () => {
+      if (id !== runId || a.paused || a.ended) return;
+      const [s, e] = p.speech || [0, a.duration || 2];
+      const f = (a.currentTime - s) / Math.max(0.1, e - s);
+      lightWord(pic, f < 0 || f >= 1 ? -1 : Math.floor(f * words.length));
+      requestAnimationFrame(tick);
+    };
+    a.onplaying = () => requestAnimationFrame(tick);
+    a.onended = () => finish(pic, id);
+    a.play().catch(() => finish(pic, id));
+    return;
+  }
+  // built-in voice, highlighting each word as it is spoken
+  let gotBoundary = false;
+  const starts = []; let pos = 0;
+  words.forEach(w => { const s = p.text.indexOf(w, pos); starts.push(s); pos = s + w.length; });
+  const fallback = setTimeout(() => { if (!gotBoundary && id === runId) timedWords(pic, words.length, 520 / RATE, id); }, 450);
+  say(p.text, pic, e => {
+    if (id !== runId || (e.name && e.name !== "word")) return;
+    gotBoundary = true; clearTimeout(fallback); clearInterval(wordTimer);
+    let k = 0; starts.forEach((s, j) => { if (e.charIndex >= s) k = j; });
+    lightWord(pic, k);
+  }, () => { clearTimeout(fallback); finish(pic, id); });
+}
+
+function setAuto(v) {
+  auto = v; $("autoBtn").setAttribute("aria-pressed", v);
+  try { localStorage.setItem("autoRead", v ? "1" : "0"); } catch (e) {}
+}
+function mark(i, speak) {
+  if (i === cur && !speak) return;
+  cur = i;
+  document.querySelectorAll(".dot").forEach((d, k) => d.classList.toggle("on", k === i));
+  $("prevBtn").disabled = i === 0;
+  $("nextBtn").disabled = i === book.pages.length - 1;
+  if (speak && auto) play(i); else stop();
+}
+function go(i, speak = true) {
+  if (!book) return;
+  i = Math.max(0, Math.min(book.pages.length - 1, i));
+  $("pages").children[i].scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+  mark(i, speak);
+}
+
+/* Each book keeps cover.svg plus one pictures.js holding its page pictures
+   (fewer files for the host). Loaded with a script tag, so it also works from a local folder. */
+const packs = {};
+function loadPack(id) {
+  if (!packs[id]) packs[id] = new Promise(res => {
+    const s = document.createElement("script");
+    s.src = `books/${encodeURIComponent(id)}/pictures.js`;
+    s.onload = () => res(true); s.onerror = () => res(false);
+    document.head.appendChild(s);
+  });
+  return packs[id];
+}
+/* Pictures are put into the page as inline SVG so their parts (eyes, tails, wheels) can move.
+   Each picture's ids get a page prefix so two pictures never clash. */
+function picSvg(id, name, k) {
+  const t = window.PICS?.[id]?.[name];
+  if (!t) return "";
+  const pre = `p${k}-`;
+  return t.replace(/<\?xml[^>]*>/, "")
+    .replace(/\sid="([^"]+)"/g, ` id="${pre}$1"`)
+    .replace(/url\(#([^)]+)\)/g, `url(#${pre}$1)`)
+    .replace(/href="#([^"]+)"/g, `href="#${pre}$1"`)
+    .replace("<svg ", `<svg aria-hidden="true" focusable="false" `);
+}
+function fillArt(id) {
+  document.querySelectorAll("#pages .art").forEach(a => {
+    if (a.dataset.done) return;
+    const s = picSvg(id, a.dataset.img, a.dataset.k);
+    if (s) { a.innerHTML = s; a.dataset.done = "1"; }
+    else if (a.dataset.img === "cover.svg" && !a.firstChild) a.innerHTML = `<img src="books/${esc(id)}/cover.svg" alt="" draggable="false">`;
+  });
+}
+
+function openBook(id) {
+  book = BOOKS.find(b => b.id === id);
+  if (!book) { showHome(); return; }
+  loadPack(id).then(() => { if (book && book.id === id) fillArt(id); });
+  $("home").hidden = true; $("reader").hidden = false;
+  $("bookTitle").textContent = book.title;
+  $("pages").innerHTML = book.pages.map((p, i) =>
+    `<div class="page"><div class="pic" data-i="${i}" data-anim="${esc(p.anim || "wobble")}">
+       <div class="art" role="button" tabindex="0" aria-label="Read aloud: ${esc(p.text)}" data-img="${esc(p.img)}" data-k="${i}"></div>
+       <div class="words">${splitWords(p.text).map((w, k) => `<button class="w" data-k="${k}">${esc(w)}</button>`).join("")}</div>
+       <button class="spk" aria-label="Read the page">${SPK}</button></div></div>`).join("");
+  $("dots").innerHTML = book.pages.map((_, i) => `<button class="dot" aria-label="Page ${i + 1}" data-i="${i}"></button>`).join("");
+  fillArt(book.id);
+  fitWords();
+  $("pages").scrollLeft = 0; cur = -1; mark(0, false);
+}
+/* Level D pages can hold two or three sentences: if the words do not fit under the picture,
+   make the letters a little smaller (never below MIN_WORD_PX) until they do. */
+const MIN_WORD_PX = 17;
+const MIN_ART_PCT = 56;   /* the picture never shrinks below this share of the card width */
+function fitWords() {
+  document.querySelectorAll("#pages .words").forEach(w => {
+    const art = w.parentElement.querySelector(".art");
+    w.style.fontSize = ""; art.style.width = "";
+    let fs = parseFloat(getComputedStyle(w).fontSize);
+    while (w.scrollHeight > w.clientHeight + 1 && fs > MIN_WORD_PX) { fs -= 1; w.style.fontSize = fs + "px"; }
+    /* a page with a lot of text (on a small phone) still overflows: make its picture smaller to give the words room */
+    let pct = 100;
+    while (w.scrollHeight > w.clientHeight + 1 && pct > MIN_ART_PCT) { pct -= 4; art.style.width = pct + "%"; }
+  });
+}
+let fitTimer;
+window.addEventListener("resize", () => { clearTimeout(fitTimer); fitTimer = setTimeout(() => { if (book) fitWords(); }, 120); });
+document.fonts?.ready.then(() => { if (book) fitWords(); });
+function showHome() {
+  stop(); book = null;
+  $("reader").hidden = true; $("home").hidden = false;
+}
+function route() { const id = location.hash.slice(1); id ? openBook(id) : showHome(); }
+
+$("shelf").addEventListener("click", e => {
+  const c = e.target.closest(".cover"); if (!c) return;
+  if (location.hash === "#" + c.dataset.id) openBook(c.dataset.id); else location.hash = c.dataset.id;
+});
+$("homeBtn").onclick = () => { history.replaceState(null, "", location.pathname + location.search); showHome(); };
+$("prevBtn").onclick = () => go(cur - 1);
+$("nextBtn").onclick = () => go(cur + 1);
+$("autoBtn").onclick = () => setAuto(!auto);
+$("dots").addEventListener("click", e => { const d = e.target.closest(".dot"); d && go(+d.dataset.i); });
+$("pages").addEventListener("click", e => {
+  const pic = e.target.closest(".pic"); if (!pic) return;
+  const i = +pic.dataset.i; if (i !== cur) mark(i, false);
+  const w = e.target.closest(".w");
+  play(i, w ? +w.dataset.k : -1);
+});
+$("pages").addEventListener("keydown", e => {
+  if ((e.key === "Enter" || e.key === " ") && e.target.closest(".art")) { e.preventDefault(); play(+e.target.closest(".pic").dataset.i); }
+});
+$("pages").addEventListener("scroll", () => {
+  clearTimeout(scrollTimer);
+  scrollTimer = setTimeout(() => {
+    const el = $("pages"), i = Math.round(el.scrollLeft / el.clientWidth);
+    if (i !== cur) mark(i, true);
+  }, 140);
+});
+document.addEventListener("keydown", e => {
+  if (!book) return;
+  if (e.key === "ArrowRight") go(cur + 1);
+  else if (e.key === "ArrowLeft") go(cur - 1);
+});
+window.addEventListener("hashchange", route);
+setAuto(auto);
+route();
+}
+</script>
+</body>
+</html>
